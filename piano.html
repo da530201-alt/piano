@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIANO BY GISMART - 多音色鋼琴</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); height: 100vh; overflow: hidden; }
+        .app-container { height: 100vh; display: flex; flex-direction: column; }
+        .control-panel { background: linear-gradient(145deg, #2a2a2a 0%, #1e1e1e 100%); border: 2px solid #d4af37; border-radius: 15px; margin: 10px; padding: 20px; box-shadow: inset 0 2px 4px rgba(0,0,0,.3), 0 4px 8px rgba(0,0,0,.5); position: relative; }
+        .title { color: #d4af37; text-align: center; font-size: 24px; font-weight: bold; margin-bottom: 18px; text-shadow: 2px 2px 4px rgba(0,0,0,.8); }
+        .control-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+        .left-controls { display: flex; gap: 10px; }
+        .control-button { width: 46px; height: 46px; background: linear-gradient(145deg,#3a3a3a,#2a2a2a); border: 2px solid #d4af37; border-radius: 8px; color: #d4af37; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: .2s; }
+        .control-button:hover { transform: translateY(-2px); }
+        .voice-selection { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .voice-label { color: #d4af37; font-weight: bold; font-size: 14px; }
+        .voice-buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+        .voice-button { padding: 8px 12px; background: linear-gradient(145deg,#3a3a3a,#2a2a2a); border: 2px solid #d4af37; border-radius: 6px; color: #d4af37; font-size: 12px; cursor: pointer; transition: .2s; min-width: 72px; text-align: center; }
+        .voice-button.active { background: linear-gradient(145deg,#d4af37,#b8941f); color: #1a1a1a; }
+        .mini-keyboard-container { display: flex; align-items: center; gap: 8px; }
+        .mini-keyboard { display: flex; align-items: flex-end; gap: 1px; background: rgba(0,0,0,.3); padding: 6px; border-radius: 8px; position: relative; }
+        .mini-white-key { width: 8px; height: 20px; background: linear-gradient(#fff,#f0f0f0); border: 1px solid #ccc; border-radius: 0 0 2px 2px; }
+        .mini-black-key { width: 5px; height: 12px; background: linear-gradient(#333,#000); border: 1px solid #000; margin-left: -3px; margin-right: -3px; z-index: 2; border-radius: 0 0 1px 1px; }
+        .octave-indicator { position: absolute; background: rgba(212,175,55,.25); border: 1px solid #d4af37; border-radius: 3px; height: 22px; transition: .2s; }
+        .octave-btn { width: 28px; height: 28px; background: linear-gradient(145deg,#3a3a3a,#2a2a2a); border: 2px solid #d4af37; border-radius: 50%; color: #d4af37; font-weight: bold; cursor: pointer; display:flex; align-items:center; justify-content:center; }
+        .divider { height: 2px; background: linear-gradient(90deg, transparent, #00ff00, transparent); margin: 0 10px; border-radius: 1px; }
+        .piano-container { flex: 1; display: flex; justify-content: center; align-items: flex-end; padding: 20px; background: linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(0,0,0,.3) 100%); }
+        .piano-keyboard { display: flex; align-items: flex-start; gap: 2px; position: relative; }
+        .piano-key { position: relative; cursor: pointer; transition: .1s; border-radius: 0 0 8px 8px; box-shadow: 0 4px 8px rgba(0,0,0,.3); user-select: none; }
+        .piano-white-key { width: 60px; height: 250px; background: linear-gradient(#ffffff 0%, #f8f8f8 50%, #f0f0f0 100%); border: 2px solid #ddd; display:flex; align-items:flex-end; justify-content:center; padding-bottom:15px; color:#333; font-weight:bold; font-size:14px; position:relative; }
+        .piano-white-key::before { content:""; position:absolute; top:0; left:0; right:0; height:50%; background: linear-gradient(rgba(255,255,255,.8), transparent); border-radius: 0 0 8px 8px; }
+        .piano-black-key { width: 35px; height: 150px; background: linear-gradient(#2a2a2a 0%, #1a1a1a 50%, #0a0a0a 100%); border: 2px solid #000; margin-left:-18px; margin-right:-18px; z-index:2; display:flex; align-items:flex-end; justify-content:center; padding-bottom:10px; color:#d4af37; font-weight:bold; font-size:12px; position:relative; align-self:flex-start; }
+        .piano-black-key::before { content:""; position:absolute; top:0; left:0; right:0; height:30%; background: linear-gradient(rgba(212,175,55,.3), transparent); border-radius: 0 0 6px 6px; }
+        .piano-key.active { transform: translateY(3px); box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+        .vertical-controls { display:flex; flex-direction:column; gap: 12px; margin-left: 16px; }
+        .vertical-button { width: 50px; height: 50px; background: linear-gradient(145deg,#3a3a3a,#2a2a2a); border: 2px solid #d4af37; border-radius: 8px; color:#d4af37; font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        @media (max-width: 768px) { .piano-white-key { width: 40px; height: 200px; } .piano-black-key { width: 25px; height: 120px; margin-left:-12px; margin-right:-12px; } }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="control-panel">
+            <div class="title">PIANO BY GISMART - 多音色鋼琴</div>
+            <div class="control-row">
+                <div class="left-controls">
+                    <button class="control-button" id="tuningBtn" title="調音">T</button>
+                    <button class="control-button" id="multiTrackBtn" title="多軌">|||</button>
+                </div>
+                <div class="voice-selection">
+                    <div class="voice-label">音色選擇</div>
+                    <div class="voice-buttons">
+                        <button class="voice-button active" data-voice="piano">🎹 鋼琴</button>
+                        <button class="voice-button" data-voice="bass">🎸 Bass</button>
+                        <button class="voice-button" data-voice="violin">🎻 小提琴</button>
+                        <button class="voice-button" data-voice="cello">🎻 大提琴</button>
+                    </div>
+                </div>
+                <div class="mini-keyboard-container">
+                    <button class="octave-btn" id="octaveDown">-</button>
+                    <div class="mini-keyboard" id="miniKeyboard"></div>
+                    <div class="octave-indicator" id="octaveIndicator"></div>
+                    <button class="octave-btn" id="octaveUp">+</button>
+                </div>
+                <div class="right-controls">
+                    <button class="control-button" id="magicBtn" title="魔法">✨</button>
+                </div>
+            </div>
+        </div>
+        <div class="divider"></div>
+        <div class="piano-container">
+            <div class="piano-keyboard" id="pianoKeyboard"></div>
+            <div class="vertical-controls">
+                <button class="vertical-button" id="scoreBtn" title="樂譜">♪</button>
+                <button class="vertical-button" id="micBtn" title="錄音">🎤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class MultiVoicePiano {
+            constructor() {
+                this.audioContext = null;
+                this.currentOctave = 4;
+                this.volume = 0.35;
+                this.currentVoice = 'piano';
+                this.activeNotes = new Map();
+                this.initAudio();
+                this.createMiniKeyboard();
+                this.createPianoKeyboard();
+                this.setupControls();
+                this.setupKeyboard();
+                this.updateOctaveIndicator();
+            }
+            initAudio() { this.audioContext = new (window.AudioContext || window.webkitAudioContext)(); }
+            createMiniKeyboard() {
+                const miniKeyboard = document.getElementById('miniKeyboard');
+                const notes = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+                for (let octave=3; octave<=5; octave++) {
+                    notes.forEach(n => {
+                        const d = document.createElement('div');
+                        const black = n.includes('#');
+                        d.className = `mini-${black?'black':'white'}-key`;
+                        miniKeyboard.appendChild(d);
+                    });
+                }
+            }
+            createPianoKeyboard() {
+                const kb = document.getElementById('pianoKeyboard'); kb.innerHTML = '';
+                const notes = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+                notes.forEach(note => {
+                    const isBlack = note.includes('#');
+                    const k = document.createElement('div');
+                    k.className = `piano-key piano-${isBlack?'black':'white'}-key`;
+                    if (!isBlack) k.textContent = note + this.currentOctave; // 黑鍵不上字
+                    k.dataset.note = note; k.dataset.octave = this.currentOctave; k.dataset.frequency = this.getFreq(note, this.currentOctave);
+                    k.addEventListener('mousedown', e => this.playNote(e.currentTarget));
+                    k.addEventListener('mouseup', e => this.stopNote(e.currentTarget));
+                    k.addEventListener('mouseleave', e => this.stopNote(e.currentTarget));
+                    kb.appendChild(k);
+                });
+            }
+            getFreq(note, octave) {
+                const f = { 'C':261.63,'C#':277.18,'D':293.66,'D#':311.13,'E':329.63,'F':349.23,'F#':369.99,'G':392.00,'G#':415.30,'A':440.00,'A#':466.16,'B':493.88 };
+                return f[note] * Math.pow(2, octave-4);
+            }
+            playNote(keyEl) {
+                const f = parseFloat(keyEl.dataset.frequency);
+                if (this.activeNotes.has(keyEl)) return;
+                let voice = this.currentVoice;
+                if (voice==='piano') this.activeNotes.set(keyEl, this.playPiano(f));
+                else if (voice==='bass') this.activeNotes.set(keyEl, this.playBass(f));
+                else if (voice==='violin') this.activeNotes.set(keyEl, this.playViolin(f));
+                else if (voice==='cello') this.activeNotes.set(keyEl, this.playCello(f));
+                keyEl.classList.add('active');
+            }
+            stopNote(keyEl) {
+                const nodes = this.activeNotes.get(keyEl);
+                if (!nodes) return;
+                const now = this.audioContext.currentTime;
+                nodes.gains.forEach(g => g.gain.exponentialRampToValueAtTime(0.001, now + 0.12));
+                nodes.oscs.forEach(o => o.stop(now + 0.13));
+                this.activeNotes.delete(keyEl);
+                keyEl.classList.remove('active');
+            }
+            // 鋼琴：多諧波 + 低通
+            playPiano(f) {
+                const oscs=[], gains=[], filters=[]; const now=this.audioContext.currentTime;
+                const partials=[ {mul:1,type:'sine',gain:1,ff:2000,Q:1, a:.01,d:.1,s:.3,r:2.0}, {mul:2,type:'sine',gain:.6,ff:3000,Q:.8, a:.01,d:.1,s:.2,r:1.5}, {mul:3,type:'sine',gain:.4,ff:4000,Q:.6, a:.01,d:.1,s:.15,r:1.0}, {mul:4,type:'sine',gain:.25,ff:5000,Q:.4, a:.01,d:.1,s:.1,r:.8} ];
+                partials.forEach(p=>{ const o=this.audioContext.createOscillator(); const g=this.audioContext.createGain(); const fl=this.audioContext.createBiquadFilter(); o.type=p.type; o.frequency.setValueAtTime(f*p.mul,now); fl.type='lowpass'; fl.frequency.setValueAtTime(p.ff,now); fl.Q.setValueAtTime(p.Q,now); o.connect(fl); fl.connect(g); g.connect(this.audioContext.destination); g.gain.setValueAtTime(0,now); g.gain.linearRampToValueAtTime(this.volume*p.gain, now+p.a); g.gain.exponentialRampToValueAtTime(this.volume*p.s, now+p.a+p.d); oscs.push(o); gains.push(g); filters.push(fl); });
+                oscs.forEach(o=>o.start());
+                return { oscs:oscs, gains:gains };
+            }
+            // Bass：鋸齒主音 + 諧波 + 低通600Hz
+            playBass(f) {
+                const oscs=[], gains=[], filters=[]; const now=this.audioContext.currentTime;
+                const parts=[ {mul:1,type:'sawtooth',gain:.8,ff:600,Q:2, a:.05,d:.2,s:.6,r:3.0}, {mul:2,type:'sawtooth',gain:.4,ff:1200,Q:1.5, a:.05,d:.2,s:.3,r:2.5}, {mul:3,type:'square',gain:.2,ff:1500,Q:1, a:.05,d:.2,s:.15,r:2.0} ];
+                parts.forEach(p=>{ const o=this.audioContext.createOscillator(); const g=this.audioContext.createGain(); const fl=this.audioContext.createBiquadFilter(); o.type=p.type; o.frequency.setValueAtTime(f*p.mul,now); fl.type='lowpass'; fl.frequency.setValueAtTime(p.ff,now); fl.Q.setValueAtTime(p.Q,now); o.connect(fl); fl.connect(g); g.connect(this.audioContext.destination); g.gain.setValueAtTime(0,now); g.gain.linearRampToValueAtTime(this.volume*p.gain, now+p.a); g.gain.exponentialRampToValueAtTime(this.volume*p.s, now+p.a+p.d); oscs.push(o); gains.push(g); filters.push(fl); });
+                oscs.forEach(o=>o.start());
+                return { oscs:oscs, gains:gains };
+            }
+            // Violin：鋸齒主音 + 正弦諧波，高頻更亮
+            playViolin(f) {
+                const oscs=[], gains=[], filters=[]; const now=this.audioContext.currentTime;
+                const parts=[ {mul:1,type:'sawtooth',gain:.8,ff:3000,Q:1.5, a:.1,d:.2,s:.6,r:2.5}, {mul:2,type:'sine',gain:.5,ff:4000,Q:1.2, a:.1,d:.2,s:.4,r:2.0} ];
+                parts.forEach(p=>{ const o=this.audioContext.createOscillator(); const g=this.audioContext.createGain(); const fl=this.audioContext.createBiquadFilter(); o.type=p.type; o.frequency.setValueAtTime(f*p.mul,now); fl.type='lowpass'; fl.frequency.setValueAtTime(p.ff,now); fl.Q.setValueAtTime(p.Q,now); o.connect(fl); fl.connect(g); g.connect(this.audioContext.destination); g.gain.setValueAtTime(0,now); g.gain.linearRampToValueAtTime(this.volume*p.gain, now+p.a); g.gain.exponentialRampToValueAtTime(this.volume*p.s, now+p.a+p.d); oscs.push(o); gains.push(g); filters.push(fl); });
+                oscs.forEach(o=>o.start());
+                return { oscs:oscs, gains:gains };
+            }
+            // Cello：鋸齒主音 + 正弦諧波，溫暖中低頻
+            playCello(f) {
+                const oscs=[], gains=[], filters=[]; const now=this.audioContext.currentTime;
+                const parts=[ {mul:1,type:'sawtooth',gain:.9,ff:2000,Q:2, a:.15,d:.25,s:.7,r:3.0}, {mul:2,type:'sine',gain:.6,ff:3000,Q:1.8, a:.15,d:.25,s:.5,r:2.5} ];
+                parts.forEach(p=>{ const o=this.audioContext.createOscillator(); const g=this.audioContext.createGain(); const fl=this.audioContext.createBiquadFilter(); o.type=p.type; o.frequency.setValueAtTime(f*p.mul,now); fl.type='lowpass'; fl.frequency.setValueAtTime(p.ff,now); fl.Q.setValueAtTime(p.Q,now); o.connect(fl); fl.connect(g); g.connect(this.audioContext.destination); g.gain.setValueAtTime(0,now); g.gain.linearRampToValueAtTime(this.volume*p.gain, now+p.a); g.gain.exponentialRampToValueAtTime(this.volume*p.s, now+p.a+p.d); oscs.push(o); gains.push(g); filters.push(fl); });
+                oscs.forEach(o=>o.start());
+                return { oscs:oscs, gains:gains };
+            }
+            updateOctaveIndicator() {
+                const indicator=document.getElementById('octaveIndicator'); const mini=document.getElementById('miniKeyboard'); const keys=mini.querySelectorAll('.mini-white-key,.mini-black-key'); const start=(this.currentOctave-3)*12; const end=start+12; let s=0,e=0; keys.forEach((k,i)=>{ if(i===start) s=k.offsetLeft; if(i===end-1) e=k.offsetLeft+k.offsetWidth; }); indicator.style.left=s+'px'; indicator.style.width=(e-s)+'px';
+            }
+            setupControls() {
+                document.querySelectorAll('.voice-button').forEach(btn=>{ btn.addEventListener('click', e=>{ document.querySelectorAll('.voice-button').forEach(b=>b.classList.remove('active')); e.currentTarget.classList.add('active'); this.currentVoice = e.currentTarget.dataset.voice; }); });
+                document.getElementById('octaveDown').addEventListener('click', ()=>{ if(this.currentOctave>2){ this.currentOctave--; this.createPianoKeyboard(); this.updateOctaveIndicator(); }});
+                document.getElementById('octaveUp').addEventListener('click', ()=>{ if(this.currentOctave<6){ this.currentOctave++; this.createPianoKeyboard(); this.updateOctaveIndicator(); }});
+            }
+            setupKeyboard() {
+                const map = { 'KeyS':'C','KeyD':'D','KeyF':'E','KeyG':'F','KeyH':'G','KeyJ':'A','KeyK':'B','KeyW':'C#','KeyE':'D#','KeyT':'F#','KeyY':'G#','KeyU':'A#' };
+                document.addEventListener('keydown', e=>{ if(map[e.code] && !e.repeat){ const el=document.querySelector(`[data-note="${map[e.code]}"][data-octave="${this.currentOctave}"]`); if(el) this.playNote(el);} });
+                document.addEventListener('keyup', e=>{ if(map[e.code]){ const el=document.querySelector(`[data-note="${map[e.code]}"][data-octave="${this.currentOctave}"]`); if(el) this.stopNote(el);} });
+            }
+        }
+        document.addEventListener('DOMContentLoaded', ()=>{ new MultiVoicePiano(); });
+        document.addEventListener('click', ()=>{ if(window.audioContext && window.audioContext.state==='suspended'){ window.audioContext.resume(); } }, { once:true });
+    </script>
+</body>
+</html>
